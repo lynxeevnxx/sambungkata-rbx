@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sambung Kata — KBBI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--surf:#13131a;--surf2:#1c1c26;--bdr:#2a2a38;
+  --acc:#6ee7b7;--acc2:#a78bfa;--txt:#f0f0f5;--mut:#6b6b80;
+  --red:#f87171;--yel:#f59e0b;--s1:#fb923c;--s2:#38bdf8;--s3:#f472b6;
+}
+body{background:var(--bg);color:var(--txt);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 20% 10%,rgba(110,231,183,.06),transparent 60%),radial-gradient(ellipse 50% 50% at 80% 80%,rgba(167,139,250,.06),transparent 60%);pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:36px 20px 100px}
+
+/* header */
+header{margin-bottom:32px;animation:fadeDown .5s ease both}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(110,231,183,.1);border:1px solid rgba(110,231,183,.25);color:var(--acc);font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:4px 12px;border-radius:100px;margin-bottom:14px}
+.badge::before{content:'';width:6px;height:6px;background:var(--acc);border-radius:50%;animation:pulse 2s infinite}
+h1{font-family:'Syne',sans-serif;font-size:clamp(1.7rem,4vw,2.6rem);font-weight:800;line-height:1.15;letter-spacing:-.02em;background:linear-gradient(135deg,#f0f0f5 30%,var(--acc2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{margin-top:8px;color:var(--mut);font-size:14px;font-weight:300}
+
+/* upload */
+.upzone{position:relative;border:2px dashed var(--bdr);border-radius:16px;padding:32px 24px;text-align:center;cursor:pointer;transition:all .25s;background:var(--surf);margin-bottom:20px;animation:fadeUp .5s .1s ease both}
+.upzone:hover,.upzone.drag{border-color:var(--acc);background:rgba(110,231,183,.04);transform:translateY(-2px)}
+.upzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upi{font-size:36px;margin-bottom:8px;display:block}
+.upzone h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:4px}
+.upzone p{font-size:13px;color:var(--mut);margin-bottom:10px}
+.fmts{display:flex;gap:6px;justify-content:center}
+.fmt{background:var(--surf2);border:1px solid var(--bdr);color:var(--mut);font-size:10px;font-weight:700;letter-spacing:1px;padding:3px 9px;border-radius:6px}
+
+/* file loaded bar */
+.fbar{display:none;align-items:center;justify-content:space-between;background:rgba(110,231,183,.08);border:1px solid rgba(110,231,183,.3);border-radius:12px;padding:12px 18px;margin-bottom:16px}
+.fbar.on{display:flex}
+.fbi{display:flex;align-items:center;gap:10px}
+.fbico{width:34px;height:34px;background:rgba(110,231,183,.15);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.fbname{font-size:13px;font-weight:500;color:var(--acc)}
+.fbct{font-size:11px;color:var(--mut);margin-top:1px}
+.btn-rst{background:none;border:1px solid var(--bdr);color:var(--mut);padding:5px 11px;border-radius:8px;cursor:pointer;font-size:12px;transition:all .2s}
+.btn-rst:hover{border-color:var(--red);color:var(--red)}
+
+/* progress */
+.prog-wrap{margin-bottom:16px;display:none}
+.prog-wrap.on{display:block}
+.prog-bar{height:3px;background:var(--bdr);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0%;transition:width .3s ease}
+.prog-lbl{margin-top:7px;font-size:12px;color:var(--mut);text-align:center}
+
+/* parse report */
+.rpt{display:none;background:var(--surf);border:1px solid var(--bdr);border-radius:12px;padding:12px 16px;margin-bottom:16px;animation:fadeUp .3s ease both}
+.rpt.on{display:block}
+.rpt-ttl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:10px}
+.rpt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rpt-item{background:var(--surf2);border-radius:8px;padding:8px 10px}
+.rpt-n{font-family:'Syne',sans-serif;font-size:17px;font-weight:800}
+.rpt-lbl{font-size:10px;color:var(--mut);margin-top:2px}
+.rpt-item.g .rpt-n{color:var(--acc)}
+.rpt-item.b .rpt-n{color:var(--acc2)}
+.rpt-item.c .rpt-n{color:var(--s1)}
+.rpt-item.s .rpt-n{color:var(--mut)}
+
+/* tracker */
+.tracker{display:none;background:var(--surf);border:1px solid var(--bdr);border-radius:14px;padding:14px 18px;margin-bottom:16px;gap:12px;align-items:center;flex-wrap:wrap}
+.tracker.on{display:flex}
+.tklbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;font-weight:600;white-space:nowrap}
+.tkinp{flex:1;min-width:140px;background:var(--surf2);border:1px solid var(--bdr);border-radius:8px;padding:8px 12px;color:var(--txt);font-family:'Syne',sans-serif;font-size:16px;font-weight:700;outline:none;transition:all .2s}
+.tkinp:focus{border-color:var(--acc2);box-shadow:0 0 0 3px rgba(167,139,250,.1)}
+.tkinp::placeholder{color:var(--mut);font-weight:400;font-size:13px}
+.llpill{display:none;align-items:center;gap:8px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.3);border-radius:8px;padding:6px 14px}
+.llpill.on{display:flex}
+.llpill small{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;display:block}
+.llpill span{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--acc2);line-height:1;text-transform:uppercase}
+.btn-auto{background:rgba(167,139,250,.15);border:1px solid rgba(167,139,250,.4);color:var(--acc2);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s;white-space:nowrap;display:none}
+.btn-auto:hover{background:rgba(167,139,250,.25);transform:translateY(-1px)}
+
+/* used strip */
+.used{display:none;flex-wrap:wrap;gap:6px;padding:12px 16px;background:var(--surf);border:1px solid var(--bdr);border-radius:12px;margin-bottom:14px}
+.used.on{display:flex}
+.used-hdr{width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.used-hdr span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.btn-cu{background:none;border:none;color:var(--mut);font-size:11px;cursor:pointer;padding:2px 6px;border-radius:4px;transition:all .2s}
+.btn-cu:hover{color:var(--red)}
+.uchip{display:inline-flex;align-items:center;gap:5px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);color:var(--yel);font-size:12px;font-weight:600;padding:3px 8px 3px 10px;border-radius:100px;font-family:'Syne',sans-serif;animation:chipIn .2s ease both}
+.uchip button{background:none;border:none;color:var(--yel);opacity:.5;cursor:pointer;font-size:11px;padding:0;line-height:1;transition:opacity .2s}
+.uchip button:hover{opacity:1}
+
+/* filter panel */
+.fpanel{background:var(--surf);border:1px solid var(--bdr);border-radius:16px;padding:16px;margin-bottom:10px;animation:fadeUp .5s .2s ease both}
+.fp-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.fp-ttl{font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.btn-ca{display:flex;align-items:center;gap:5px;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);color:var(--red);font-size:11px;font-weight:600;padding:6px 13px;border-radius:8px;cursor:pointer;transition:all .2s}
+.btn-ca:hover:not(:disabled){background:rgba(248,113,113,.18);border-color:var(--red)}
+.btn-ca:disabled{opacity:.3;cursor:not-allowed}
+.fgrid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:8px}
+.fc{display:flex;flex-direction:column;gap:5px}
+.fclbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;padding-left:2px;display:flex;align-items:center;gap:5px}
+.fc.p .fclbl{color:var(--acc)} .fc.a .fclbl{color:var(--s1)} .fc.b .fclbl{color:var(--s2)} .fc.c .fclbl{color:var(--s3)}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.fc.p .dot{background:var(--acc)} .fc.a .dot{background:var(--s1)} .fc.b .dot{background:var(--s2)} .fc.c .dot{background:var(--s3)}
+.fiwrap{position:relative}
+.fiinp{width:100%;background:var(--surf2);border:2px solid var(--bdr);border-radius:10px;padding:10px 30px 10px 12px;color:var(--txt);font-family:'Syne',sans-serif;font-size:15px;font-weight:700;outline:none;transition:all .2s}
+.fiinp::placeholder{color:var(--mut);font-weight:400;font-size:12px;font-family:'DM Sans',sans-serif}
+.fiinp:disabled{opacity:.35;cursor:not-allowed}
+.fc.p .fiinp:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(110,231,183,.1)}
+.fc.a .fiinp:focus{border-color:var(--s1);box-shadow:0 0 0 3px rgba(251,146,60,.1)}
+.fc.b .fiinp:focus{border-color:var(--s2);box-shadow:0 0 0 3px rgba(56,189,248,.1)}
+.fc.c .fiinp:focus{border-color:var(--s3);box-shadow:0 0 0 3px rgba(244,114,182,.1)}
+.fc.p .fiinp.hv{border-color:rgba(110,231,183,.5)} .fc.a .fiinp.hv{border-color:rgba(251,146,60,.5)}
+.fc.b .fiinp.hv{border-color:rgba(56,189,248,.5)}  .fc.c .fiinp.hv{border-color:rgba(244,114,182,.5)}
+.iclr{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--mut);width:20px;height:20px;border-radius:50%;cursor:pointer;display:none;align-items:center;justify-content:center;font-size:11px;transition:all .15s}
+.iclr.on{display:flex} .iclr:hover{color:var(--txt);background:var(--bdr)}
+
+/* active chips */
+.achips{display:none;flex-wrap:wrap;gap:6px;padding:0 2px;margin-bottom:10px}
+.achips.on{display:flex}
+.ach{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;font-family:'Syne',sans-serif;padding:3px 10px;border-radius:100px;animation:chipIn .2s ease both}
+.ach.p{background:rgba(110,231,183,.1);border:1px solid rgba(110,231,183,.3);color:var(--acc)}
+.ach.a{background:rgba(251,146,60,.1);border:1px solid rgba(251,146,60,.3);color:var(--s1)}
+.ach.b{background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3);color:var(--s2)}
+.ach.c{background:rgba(244,114,182,.1);border:1px solid rgba(244,114,182,.3);color:var(--s3)}
+
+/* stats */
+.stats{display:flex;align-items:center;justify-content:space-between;padding:0 4px;margin-bottom:14px;min-height:22px;gap:8px;flex-wrap:wrap}
+.stxt{font-size:12px;color:var(--mut)}
+.sn{font-family:'Syne',sans-serif;font-size:12px;color:var(--acc);font-weight:700}
+/* sort buttons */
+.sort-wrap{display:flex;gap:4px;flex-shrink:0}
+.btn-sort{background:var(--surf2);border:1px solid var(--bdr);color:var(--mut);font-size:10px;font-weight:700;letter-spacing:.5px;padding:4px 9px;border-radius:7px;cursor:pointer;transition:all .2s;white-space:nowrap;font-family:'DM Sans',sans-serif}
+.btn-sort:hover{border-color:var(--acc2);color:var(--acc2)}
+.btn-sort.active{background:rgba(167,139,250,.15);border-color:rgba(167,139,250,.5);color:var(--acc2)}
+
+/* results */
+#result{animation:fadeUp .5s .3s ease both}
+.rg{display:flex;flex-direction:column;gap:6px}
+.item{background:var(--surf);border:1px solid var(--bdr);border-radius:10px;padding:11px 14px;display:flex;align-items:center;gap:10px;transition:all .18s;animation:itemIn .2s ease both}
+.item:hover{border-color:rgba(110,231,183,.35);background:var(--surf2)}
+.item.ud{opacity:.38;border-color:rgba(245,158,11,.2)}
+.item.ud .iw{text-decoration:line-through;color:var(--yel)}
+.ileft{flex:1;min-width:0;display:flex;align-items:center;gap:9px}
+.iw{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--txt);word-break:break-word}
+.iw mark.pm{background:rgba(110,231,183,.2);color:var(--acc);border-radius:3px;padding:0 2px}
+.iw mark.sm1{background:rgba(251,146,60,.2);color:var(--s1);border-radius:3px;padding:0 2px}
+.iw mark.sm2{background:rgba(56,189,248,.2);color:var(--s2);border-radius:3px;padding:0 2px}
+.iw mark.sm3{background:rgba(244,114,182,.2);color:var(--s3);border-radius:3px;padding:0 2px}
+.idots{display:flex;gap:3px;align-items:center;flex-shrink:0}
+.sd{width:7px;height:7px;border-radius:50%;opacity:.18;transition:opacity .2s}
+.sd.on{opacity:1} .sd.d1{background:var(--s1)} .sd.d2{background:var(--s2)} .sd.d3{background:var(--s3)}
+.ill{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.25);border-radius:5px;font-family:'Syne',sans-serif;font-size:11px;font-weight:800;color:var(--acc2);text-transform:uppercase;flex-shrink:0}
+.item:hover .ill{background:rgba(167,139,250,.22)}
+.iacts{display:flex;gap:6px;flex-shrink:0}
+.buse,.bnxt{border:none;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;padding:5px 10px;transition:all .2s;white-space:nowrap}
+.buse{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.25);color:var(--yel)}
+.buse:hover{background:rgba(245,158,11,.22)} .buse.on{background:rgba(245,158,11,.22);border-color:var(--yel)}
+.bnxt{background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.25);color:var(--acc2)}
+.bnxt:hover{background:rgba(167,139,250,.22);transform:translateY(-1px)}
+.nores{text-align:center;padding:44px 24px;color:var(--mut)}
+.nores .em{font-size:36px;display:block;margin-bottom:10px}
+.nores strong{display:block;font-family:'Syne',sans-serif;font-size:17px;color:var(--txt);margin-bottom:4px}
+.empty{text-align:center;padding:50px 24px;color:var(--mut)}
+
+.stbtn{position:fixed;bottom:24px;right:24px;width:40px;height:40px;background:var(--surf2);border:1px solid var(--bdr);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--mut);transition:all .3s;opacity:0;transform:translateY(10px);pointer-events:none;z-index:100}
+.stbtn.on{opacity:1;transform:translateY(0);pointer-events:all} .stbtn:hover{border-color:var(--acc);color:var(--acc)}
+
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes itemIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes chipIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@media(max-width:560px){.wrap{padding:24px 14px 80px}.fgrid{grid-template-columns:1fr 1fr}.rpt-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:360px){.fgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="badge">Sambung Kata · KBBI</div>
+  <h1>Kamus Sambung Kata</h1>
+  <p class="sub">Zero exclusion — literally semua kata terdeteksi.</p>
+</header>
+
+<div class="upzone" id="upzone">
+  <input type="file" id="finp" accept=".csv,.xlsx">
+  <span class="upi">📂</span>
+  <h3>Seret & lepas file KBBI di sini</h3>
+  <p>atau klik untuk pilih file</p>
+  <div class="fmts"><span class="fmt">CSV</span><span class="fmt">XLSX</span></div>
+</div>
+
+<div class="fbar" id="fbar">
+  <div class="fbi"><div class="fbico">📋</div><div><div class="fbname" id="fbname">—</div><div class="fbct" id="fbct">0 kata</div></div></div>
+  <button class="btn-rst" id="btnRst">✕ Ganti File</button>
+</div>
+
+<div class="prog-wrap" id="progWrap">
+  <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+  <div class="prog-lbl" id="progLbl"></div>
+</div>
+
+<div class="rpt" id="rpt">
+  <div class="rpt-ttl">📊 Laporan parsing</div>
+  <div class="rpt-grid">
+    <div class="rpt-item g"><div class="rpt-n" id="rn1">0</div><div class="rpt-lbl">Total kata</div></div>
+    <div class="rpt-item b"><div class="rpt-n" id="rn2">0</div><div class="rpt-lbl">Kata biasa</div></div>
+    <div class="rpt-item c"><div class="rpt-n" id="rn3">0</div><div class="rpt-lbl">Kata ulang (a-a)</div></div>
+    <div class="rpt-item s"><div class="rpt-n" id="rn4">0</div><div class="rpt-lbl">Baris dilewati</div></div>
+  </div>
+</div>
+
+<div class="tracker" id="tracker">
+  <div class="tklbl">Kata terakhir</div>
+  <input class="tkinp" id="tkinp" placeholder="Tulis kata yang barusan dipakai..." autocomplete="off" spellcheck="false">
+  <div style="display:flex;align-items:center;gap:8px">
+    <div class="llpill" id="llpill"><div><small>lanjut huruf</small><span id="llch">—</span></div></div>
+    <button class="btn-auto" id="btnAuto">Cari →</button>
+  </div>
+</div>
+
+<div class="used" id="used">
+  <div class="used-hdr"><span>🕹️ Sudah dipakai</span><button class="btn-cu" id="btnCu">Hapus semua</button></div>
+</div>
+
+<div class="fpanel">
+  <div class="fp-top">
+    <div class="fp-ttl">🎛️ Filter pencarian</div>
+    <button class="btn-ca" id="btnCa" disabled>✕ Hapus semua field</button>
+  </div>
+  <div class="fgrid">
+    <div class="fc p"><div class="fclbl"><span class="dot"></span>Awalan kata</div><div class="fiwrap"><input class="fiinp" id="ip" placeholder="misal: an…" disabled autocomplete="off" spellcheck="false"><button class="iclr" id="cp">✕</button></div></div>
+    <div class="fc a"><div class="fclbl"><span class="dot"></span>Akhiran 1</div><div class="fiwrap"><input class="fiinp" id="i1" placeholder="…ng" disabled autocomplete="off" spellcheck="false"><button class="iclr" id="c1">✕</button></div></div>
+    <div class="fc b"><div class="fclbl"><span class="dot"></span>Akhiran 2</div><div class="fiwrap"><input class="fiinp" id="i2" placeholder="…an" disabled autocomplete="off" spellcheck="false"><button class="iclr" id="c2">✕</button></div></div>
+    <div class="fc c"><div class="fclbl"><span class="dot"></span>Akhiran 3</div><div class="fiwrap"><input class="fiinp" id="i3" placeholder="…ri" disabled autocomplete="off" spellcheck="false"><button class="iclr" id="c3">✕</button></div></div>
+  </div>
+</div>
+
+<div class="achips" id="achips"></div>
+<div class="stats">
+  <span class="stxt" id="stxt">Muat file CSV atau XLSX untuk mulai</span>
+  <div class="sort-wrap" id="sortWrap">
+    <button class="btn-sort active" id="sortAZ" onclick="setSort('az')" title="Urutan A–Z">A–Z</button>
+    <button class="btn-sort" id="sortLong" onclick="setSort('long')" title="Terpanjang dulu">↕ Panjang</button>
+    <button class="btn-sort" id="sortShort" onclick="setSort('short')" title="Terpendek dulu">↕ Pendek</button>
+  </div>
+</div>
+
+<div id="result">
+  <div class="empty"><div style="font-size:44px;margin-bottom:10px">🗂️</div><div style="font-family:'Syne',sans-serif;font-size:17px;color:var(--txt);margin-bottom:5px">Belum ada data</div><div style="font-size:13px">Muat file CSV atau XLSX KBBI kamu dulu</div></div>
+</div>
+</div>
+<button class="stbtn" id="stbtn">↑</button>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   PARSER — zero exclusion, handles all KBBI formats
+   ═══════════════════════════════════════════════════ */
+
+// Regex: valid final word must be only letters + internal hyphens
+const RE_VALID_WORD = /^[a-zA-Z\u00C0-\u024F]([a-zA-Z\u00C0-\u024F\-]*[a-zA-Z\u00C0-\u024F])?$/;
+// Detect encoding garbage (non-latin unicode outside Latin Extended blocks)
+const RE_GARBAGE    = /[^\x00-\x7F\u00C0-\u024F\u1E00-\u1EFF]/;
+
+/**
+ * Try to turn a raw cell string into a clean playable word.
+ * Returns cleaned lowercase string, or null if unplayable.
+ *
+ * Rules (in order):
+ * 1. Skip empty / single char
+ * 2. Skip cells with encoding garbage
+ * 3. Skip if contains space (multi-word phrase)
+ * 4. Skip if starts OR ends with hyphen (affix like -an, me-)
+ * 5. Skip pure abbreviations: has dot(s) and NO hyphen
+ * 6. If has dot AND hyphen: strip the dots (pelafalan like a.bah-a.bah → abah-abah)
+ * 7. Strip leading/trailing non-alpha punctuation
+ * 8. Final check: must match RE_VALID_WORD
+ */
+function toWord(raw) {
+  let s = (raw || '').trim();
+  if (s.length < 2) return null;
+  if (RE_GARBAGE.test(s)) return null;
+  if (s.includes(' ')) return null;
+  if (s.startsWith('-') || s.endsWith('-')) return null;
+  if (s.includes('.') && !s.includes('-')) return null; // pure abbreviation
+  if (s.includes('.') && s.includes('-')) s = s.replace(/\./g, ''); // pelafalan dots
+  // strip leading/trailing non-alpha
+  s = s.replace(/^[^a-zA-Z\u00C0-\u024F]+|[^a-zA-Z\u00C0-\u024F]+$/g, '');
+  if (s.length < 2) return null;
+  if (!RE_VALID_WORD.test(s)) return null;
+  return s.toLowerCase();
+}
+
+/** Minimal CSV line parser handling quoted fields */
+function csvLine(line) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { if (q && line[i+1]==='"'){cur+='"';i++;}else q=!q; }
+    else if (c===',' && !q) { out.push(cur); cur=''; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
+/**
+ * Parse any row (array of cell strings) and add valid words to `seen`.
+ * A row can come from:
+ *  - embedded-CSV mode (single cell containing entire CSV row)
+ *  - multi-column mode (each cell is its own word or phrase)
+ */
+function processRow(cells, seen, counts) {
+  for (let ci = 0; ci < cells.length; ci++) {
+    const cell = (cells[ci] || '').trim();
+    if (!cell) continue;
+    // If cell itself is an embedded CSV string, split it first
+    const tokens = cell.includes(',') ? csvLine(cell) : [cell];
+    let addedAny = false;
+    for (const tok of tokens) {
+      const w = toWord(tok);
+      if (w && !seen.has(w)) {
+        seen.add(w);
+        if (w.includes('-')) counts.hyph++; else counts.clean++;
+        addedAny = true;
+      }
+    }
+    if (!addedAny && ci === 0) counts.skip++;
+  }
+}
+
+function parseCSVText(text) {
+  const seen = new Set();
+  const counts = {clean:0, hyph:0, skip:0};
+  const lines = text.split(/\r?\n/);
+  for (const line of lines) {
+    if (!line.trim() || line.startsWith('#')) continue;
+    const fields = csvLine(line);
+    if (!fields.length) continue;
+    if (fields[0].trim() === 'key' || fields[0].trim() === 'kata') { counts.skip++; continue; }
+    processRow(fields, seen, counts);
+  }
+  return { words: [...seen].sort(), ...counts };
+}
+
+async function parseXLSX(file) {
+  setP(10, 'Memuat library XLSX…');
+  await loadSheetJS();
+  setP(25, 'Membaca file…');
+  const buf = await file.arrayBuffer();
+  setP(45, 'Parsing sheet…');
+  const wb = XLSX.read(buf, {type:'array', cellText:true, cellDates:false});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const raw = XLSX.utils.sheet_to_json(ws, {header:1, raw:false, defval:''});
+  setP(65, 'Mengekstrak kata…');
+
+  const seen = new Set();
+  const counts = {clean:0, hyph:0, skip:0};
+
+  for (let i = 0; i < raw.length; i++) {
+    const row = raw[i];
+    if (!row || !row.length) continue;
+    // convert all cells to strings
+    const cells = row.map(v => String(v||'').trim()).filter(Boolean);
+    if (!cells.length) continue;
+    // skip comment/header rows
+    if (cells[0].startsWith('#') || cells[0] === 'key' || cells[0] === 'kata') { counts.skip++; continue; }
+    processRow(cells, seen, counts);
+  }
+
+  return { words: [...seen].sort(), ...counts };
+}
+
+let _sjLoaded = false;
+function loadSheetJS() {
+  return new Promise(r => {
+    if (_sjLoaded){r();return;}
+    const s = document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload=()=>{_sjLoaded=true;r();};
+    document.head.appendChild(s);
+  });
+}
+
+/* ═══════════════ APP ═══════════════ */
+let words=[], usedSet=new Set(), deb=null, sortMode='az';
+const DB=80, MAX=200;
+
+function setSort(mode){
+  sortMode=mode;
+  document.querySelectorAll('.btn-sort').forEach(b=>b.classList.remove('active'));
+  const idMap={az:'sortAZ',long:'sortLong',short:'sortShort'};
+  document.getElementById(idMap[mode]).classList.add('active');
+  doSearch(false);
+}
+
+function sortedHits(hits){
+  if(sortMode==='long') return [...hits].sort((a,b)=>b.length-a.length||a.localeCompare(b));
+  if(sortMode==='short') return [...hits].sort((a,b)=>a.length-b.length||a.localeCompare(b));
+  return hits;
+}
+
+const $=id=>document.getElementById(id);
+const upzone=$('upzone'),finp=$('finp'),fbar=$('fbar'),fbname=$('fbname'),fbct=$('fbct'),btnRst=$('btnRst');
+const progWrap=$('progWrap'),progFill=$('progFill'),progLbl=$('progLbl');
+const rpt=$('rpt'),rn1=$('rn1'),rn2=$('rn2'),rn3=$('rn3'),rn4=$('rn4');
+const tracker=$('tracker'),tkinp=$('tkinp'),llpill=$('llpill'),llch=$('llch'),btnAuto=$('btnAuto');
+const used=$('used'),btnCu=$('btnCu');
+const btnCa=$('btnCa'),achips=$('achips'),stxt=$('stxt'),result=$('result'),stbtn=$('stbtn');
+const ip=$('ip'),i1=$('i1'),i2=$('i2'),i3=$('i3');
+const cp=$('cp'),c1=$('c1'),c2=$('c2'),c3=$('c3');
+const INPUTS=[{el:ip,clr:cp,t:'p'},{el:i1,clr:c1,t:'a'},{el:i2,clr:c2,t:'b'},{el:i3,clr:c3,t:'c'}];
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function ll(w){const c=w.replace(/[^a-zA-Z\u00C0-\u024F]/g,'');return c?c[c.length-1].toUpperCase():''}
+function setP(n,m){progFill.style.width=n+'%';if(m!==undefined)progLbl.textContent=m}
+
+function hl(text,pfx,ms,mc){
+  const lo=text,pL=pfx?pfx.length:0,sL=ms?ms.length:0;
+  if(!pfx&&!ms)return esc(text);
+  if(pL+sL>=text.length)return`<mark class="pm">${esc(text)}</mark>`;
+  let pre='',mid=text,suf='';
+  if(pfx&&lo.startsWith(pfx)){pre=`<mark class="pm">${esc(text.slice(0,pL))}</mark>`;mid=text.slice(pL);}
+  if(ms&&lo.endsWith(ms)){const ml=mid.length-sL;suf=`<mark class="${mc}">${esc(mid.slice(ml))}</mark>`;mid=mid.slice(0,ml);}
+  return pre+esc(mid)+suf;
+}
+
+function syncUI(){
+  let any=false;
+  INPUTS.forEach(({el,clr})=>{const v=el.value.trim();v?(clr.classList.add('on'),el.classList.add('hv'),any=true):(clr.classList.remove('on'),el.classList.remove('hv'));});
+  btnCa.disabled=!any;
+}
+
+function renderAChips(pfx,sufs){
+  const v=[{v:pfx,t:'p',l:'awalan'},...sufs.map((v,i)=>({v,t:'abc'[i],l:'akhiran '+(i+1)}))].filter(x=>x.v);
+  if(!v.length){achips.classList.remove('on');return;}
+  achips.classList.add('on');
+  achips.innerHTML=v.map(x=>`<div class="ach ${x.t}">${esc(x.t==='p'?x.v+'—':'—'+x.v)} <span style="opacity:.5;font-weight:400;font-size:10px">${x.l}</span></div>`).join('');
+}
+
+// tracker
+tkinp.addEventListener('input',()=>{const l=ll(tkinp.value);l?(llch.textContent=l,llpill.classList.add('on'),btnAuto.style.display='block'):(llpill.classList.remove('on'),btnAuto.style.display='none');});
+tkinp.addEventListener('keydown',e=>{if(e.key==='Enter')autoSearch();});
+btnAuto.addEventListener('click',autoSearch);
+function autoSearch(){const l=ll(tkinp.value);if(!l)return;ip.value=l.toLowerCase();syncUI();doSearch();ip.focus();}
+
+// used
+function toggleUsed(w){usedSet.has(w)?usedSet.delete(w):usedSet.add(w);renderUsed();doSearch(false);}
+function removeUsed(w){usedSet.delete(w);renderUsed();doSearch(false);}
+function renderUsed(){
+  if(!usedSet.size){used.classList.remove('on');return;}
+  used.classList.add('on');
+  used.querySelectorAll('.uchip').forEach(c=>c.remove());
+  usedSet.forEach(w=>{const c=document.createElement('div');c.className='uchip';c.innerHTML=`${esc(w)} <button onclick="removeUsed('${w.replace(/'/g,"\\'").replace(/-/g,'\\x2D')}')">✕</button>`;used.appendChild(c);});
+}
+btnCu.addEventListener('click',()=>{usedSet.clear();renderUsed();doSearch(false);});
+
+// search
+function doSearch(anim=true){
+  const pfx=ip.value.trim().toLowerCase();
+  const sufs=[i1,i2,i3].map(el=>el.value.trim().toLowerCase());
+  const asufs=sufs.filter(s=>s);
+  renderAChips(pfx,sufs);syncUI();
+
+  if(!pfx&&!asufs.length){stxt.textContent=words.length?`${words.length.toLocaleString('id')} kata tersedia`:'Muat file untuk mulai';result.innerHTML=emptyHtml();return;}
+
+  const hits=[];const SC=['sm1','sm2','sm3'];
+  for(let i=0;i<words.length;i++){
+    const w=words[i];
+    if(pfx&&!w.startsWith(pfx))continue;
+    if(asufs.length){let ok=false;for(let j=0;j<sufs.length;j++){if(sufs[j]&&w.endsWith(sufs[j])){ok=true;break;}}if(!ok)continue;}
+    hits.push(w);if(hits.length>MAX)break;
+  }
+
+  const sortedAll=sortedHits(hits);const tot=sortedAll.length,cap=tot>MAX,items=cap?sortedAll.slice(0,MAX):sortedAll;
+  if(!tot){stxt.innerHTML='Tidak ada hasil';result.innerHTML=`<div class="nores"><span class="em">🤔</span><strong>Kata tidak ditemukan</strong><span>Coba ganti filter</span></div>`;return;}
+  stxt.innerHTML=`<span class="sn">${tot.toLocaleString('id')}${cap?'+':''}</span> kata ditemukan`;
+
+  let html='<div class="rg">';
+  for(let i=0;i<items.length;i++){
+    const w=items[i],isU=usedSet.has(w);
+    const lastL=ll(w),delay=anim?Math.min(i*12,180):0;
+    const ke=w.replace(/'/g,"\\'");
+    let msi=-1;for(let j=0;j<sufs.length;j++){if(sufs[j]&&w.endsWith(sufs[j])){msi=j;break;}}
+    const mSuf=msi>=0?sufs[msi]:'',mCls=msi>=0?SC[msi]:'';
+    const dots=sufs.map((s,si)=>`<span class="sd d${si+1}${s&&w.endsWith(s)?' on':''}"></span>`).join('');
+    html+=`<div class="item${isU?' ud':''}" style="animation-delay:${delay}ms">
+      <div class="ileft"><div class="iw">${hl(w,pfx,mSuf,mCls)}</div><div class="idots">${dots}</div><div class="ill">${lastL}</div></div>
+      <div class="iacts">
+        <button class="buse${isU?' on':''}" onclick="toggleUsed('${ke}')">${isU?'✓ Dipakai':'+ Pakai'}</button>
+        <button class="bnxt" onclick="useNext('${ke}')">Lanjut →</button>
+      </div>
+    </div>`;
+  }
+  if(cap)html+=`<div class="item" style="opacity:.3;justify-content:center;pointer-events:none"><div style="font-size:12px;color:var(--mut)">⋯ Ketik lebih spesifik</div></div>`;
+  html+='</div>';
+  result.innerHTML=html;
+}
+
+function useNext(w){
+  usedSet.add(w);renderUsed();tkinp.value=w;
+  const l=ll(w);
+  if(l){llch.textContent=l;llpill.classList.add('on');btnAuto.style.display='block';ip.value=l.toLowerCase();syncUI();doSearch();}
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function emptyHtml(){
+  if(!words.length)return`<div class="empty"><div style="font-size:44px;margin-bottom:10px">🗂️</div><div style="font-family:'Syne',sans-serif;font-size:17px;color:var(--txt);margin-bottom:5px">Belum ada data</div><div style="font-size:13px">Muat file CSV atau XLSX</div></div>`;
+  return`<div class="empty"><div style="font-size:36px;margin-bottom:10px">🔎</div><div style="font-family:'Syne',sans-serif;font-size:16px;color:var(--txt);margin-bottom:5px">Siap dicari</div><div style="font-size:13px">${words.length.toLocaleString('id')} kata dimuat</div></div>`;
+}
+
+// file loading
+async function loadFile(file){
+  if(!file)return;
+  const isX=file.name.match(/\.xlsx?$/i),isC=file.name.match(/\.csv$/i);
+  if(!isX&&!isC){alert('Harap pilih file .csv atau .xlsx');return;}
+  progWrap.classList.add('on');setP(5,'Memulai…');
+  try{
+    let r;
+    if(isX){r=await parseXLSX(file);}
+    else{setP(20,'Membaca CSV…');const t=await file.text();setP(60,'Mengekstrak kata…');r=parseCSVText(t);}
+    setP(90,'Menyiapkan…');
+    await new Promise(res=>setTimeout(res,80));
+    words=r.words;setP(100,'');
+    setTimeout(()=>{
+      progWrap.classList.remove('on');progFill.style.width='0%';
+      upzone.style.display='none';fbar.classList.add('on');tracker.classList.add('on');
+      fbname.textContent=file.name;fbct.textContent=`${words.length.toLocaleString('id')} kata dimuat`;
+      INPUTS.forEach(({el})=>{el.disabled=false;});
+      stxt.textContent=`${words.length.toLocaleString('id')} kata tersedia`;
+      rn1.textContent=(r.clean+r.hyph).toLocaleString('id');
+      rn2.textContent=r.clean.toLocaleString('id');
+      rn3.textContent=r.hyph.toLocaleString('id');
+      rn4.textContent=r.skip.toLocaleString('id');
+      rpt.classList.add('on');
+      result.innerHTML=emptyHtml();
+      ip.focus();
+    },300);
+  }catch(err){progWrap.classList.remove('on');alert('Gagal: '+err.message);console.error(err);}
+}
+
+INPUTS.forEach(({el,clr})=>{
+  el.addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>doSearch(),DB);});
+  el.addEventListener('keydown',e=>{if(e.key==='Escape'){el.value='';doSearch();}});
+  clr.addEventListener('click',()=>{el.value='';doSearch();el.focus();});
+});
+btnCa.addEventListener('click',()=>{INPUTS.forEach(({el})=>{el.value='';});syncUI();doSearch();ip.focus();});
+
+finp.addEventListener('change',e=>loadFile(e.target.files[0]));
+upzone.addEventListener('dragover',e=>{e.preventDefault();upzone.classList.add('drag');});
+upzone.addEventListener('dragleave',()=>upzone.classList.remove('drag'));
+upzone.addEventListener('drop',e=>{e.preventDefault();upzone.classList.remove('drag');loadFile(e.dataTransfer.files[0]);});
+
+btnRst.addEventListener('click',()=>{
+  words=[];usedSet.clear();
+  INPUTS.forEach(({el,clr})=>{el.value='';el.disabled=true;el.classList.remove('hv');clr.classList.remove('on');});
+  fbar.classList.remove('on');tracker.classList.remove('on');used.classList.remove('on');
+  achips.classList.remove('on');rpt.classList.remove('on');
+  upzone.style.display='';finp.value='';tkinp.value='';
+  llpill.classList.remove('on');btnAuto.style.display='none';btnCa.disabled=true;
+  stxt.textContent='Muat file CSV atau XLSX untuk mulai';
+  result.innerHTML=`<div class="empty"><div style="font-size:44px;margin-bottom:10px">🗂️</div><div style="font-family:'Syne',sans-serif;font-size:17px;color:var(--txt);margin-bottom:5px">Belum ada data</div><div style="font-size:13px">Muat file CSV atau XLSX KBBI kamu dulu</div></div>`;
+});
+
+window.addEventListener('scroll',()=>stbtn.classList.toggle('on',window.scrollY>300));
+stbtn.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+</script>
+</body>
+</html>
